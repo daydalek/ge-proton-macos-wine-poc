@@ -172,7 +172,7 @@ bash outputs/wine-poc/run.sh media '/绝对路径/游戏副本/game.exe'
 
 当前实施采用锁定的 Valve Wine + GE 64 个补丁。宿主编译中识别并调整 Linux 专用 malloc、futex、NTSync 和 TEB 初始化代码，EGL 条件调用、Vulkan 日志线程编号、media-converter 的 pthread 头文件，Linux CPU 拓扑覆盖，以及一处间接跳转语法；完整 diff 见 `poc-kit/macos-platform.patch`，实际失败日志保存在工作目录。macOS 配方停用依赖 DRM 的 AMD AGS 模块，并补齐 Vulkan XML 生成步骤。
 
-重建以 `poc-kit/build-deps.sh` 和 `poc-kit/build-wine.sh` 为最新配方，覆盖本文早期配置探针及示意命令。运行以交付包 `wine-poc/README.md` 为准。原版构建省略 GStreamer，压缩媒体 A/B 范围受此限制；PCM 音频样本提供基础回归入口。
+重建以 `poc-kit/build-deps.sh` 和 `poc-kit/build-wine.sh` 为最新配方，覆盖本文早期配置探针及示意命令。运行以交付包 `wine-poc/README.md` 为准。原版构建省略 GStreamer，压缩媒体 A/B 范围受此限制；补丁版 PCM 已完成双位宽验证；基线 PCM 的 Wave Parser 同样依赖 GStreamer，需启用依赖后进行 A/B。
 
 最终交付：`wine-poc/` 保存两套安装、87 个已检查签名与依赖路径的 Mach-O 文件、3174 个已检查 PE 头/架构/节边界的 Wine Windows 模块，以及双位宽探针和 WMV2、MPEG-1、PCM 样本。静态结果见 `wine-poc/static-check.json` 和 `wine-poc/packaging-audit.json`。运行证据见 `wine-poc/playback-test-results.json`，画面与声音采用用户实时反馈。
 
@@ -186,3 +186,8 @@ FFmpeg 的 WMA 解码器配置改为实际组件名 `wmav1`、`wmav2`。默认 V
 32 位、64 位默认 WMV2/WMA v2 和 MPEG-1/MP2 样片已由用户确认动态画面、音频正常。日志记录完整播放事件 `EC_COMPLETE`、成功 `Stop` 和退出码 0。显式 GDI 同样已通过双位宽验证。提前停止与静态检查证据见交付包 JSON；实际游戏、VMR9、Media Foundation 继续按第 6 节独立验证。
 
 补丁在 GE 媒体补丁后的原始文件上通过应用检查，生成源码与已编译源码逐字节一致。四个 Quartz/DirectDraw PE 模块的摘要和构建日志记录在 `vmr7-fix-build-configuration.json`。本次使用项目内 Wine 和隔离 prefix。
+
+
+## 9. 扩展验证
+
+VMR9 WMV2、补丁版 PCM 与 WMVCore reader 已完成双位宽验证，详见 `playback-test-results.json`。测试发现并修复 WoW64 demuxer 销毁桥接的参数结构类型错误；修改 `dlls/winedmo/unixlib.c` 一行，双位宽 reader 复测正常释放。基线 PCM 因省略 GStreamer 而返回 0x80040218，记录为当前配置限制。实际游戏由用户测试，Media Foundation API 保留独立验证范围。

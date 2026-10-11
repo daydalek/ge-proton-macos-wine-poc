@@ -1,0 +1,30 @@
+{
+  "issue": "wow64_demuxer_destroy used demuxer_create_params instead of demuxer_destroy_params; wrong argument layout caused STATUS_ACCESS_VIOLATION at cleanup",
+  "patch": "wow64-demuxer-cleanup.patch",
+  "patch_sha256": "f0d84a3ce2f9673bacbcc92cf520e32cdca6f6b0bb1ca1247f9311af5fe680d6",
+  "file": "media/lib/wine/x86_64-unix/winedmo.so",
+  "sha256": "dbf2a87f9a07286e7584c901174c6ea5f92bc122fe7bbeb1081c79bf646dba03",
+  "build_log": "work/poc/logs/media/wow64-demuxer-cleanup-build.log",
+  "validation": [
+    {
+      "test": "WMVCore reader",
+      "bits": "x86",
+      "log": "work/poc/user-tests/logs/media/20261012-013811-63906.log",
+      "exit_code": 0,
+      "samples": 359,
+      "outputs": 2,
+      "end_hresult": "0xc00d0bcf",
+      "cleanup_warning": false
+    },
+    {
+      "test": "WMVCore reader",
+      "bits": "x64",
+      "log": "work/poc/user-tests/logs/media/20261012-013905-64109.log",
+      "exit_code": 0,
+      "samples": 359,
+      "outputs": 2,
+      "end_hresult": "0xc00d0bcf",
+      "cleanup_warning": false
+    }
+  ]
+}

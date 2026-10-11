@@ -84,7 +84,7 @@ WINEPREFIX='/打印出来的绝对prefix路径' \
 - `macos-platform.patch` 为 loader 分配器、futex/NTSync、TEB 初始化、EGL 条件调用、Vulkan 日志线程编号、媒体缓存 pthread 头文件、Linux CPU 拓扑覆盖及一处间接跳转汇编语法提供宿主保护。macOS 使用源码已有的标准服务器同步路径和 GS 切换路径；这些运行行为由你的验收覆盖。
 - FFmpeg 固定到 GE 的提交，启用本地 ASF/WMV/WMA、MPEG、AVI、MOV/WAV 和 H.264 的指定组件。网络媒体与额外 codec 需要扩展 FFmpeg 配方。
 - 当前局部依赖配置省略 GnuTLS/MoltenVK。需要 schannel HTTPS 或 Vulkan 的应用应增加对应依赖。
-- 原版的压缩媒体后端通常依赖 GStreamer；此局部构建省略 GStreamer，原版的压缩视频比较范围受此限制。随包 PCM/WAV 样本用于原版与补丁版的基础音频回归对照。
+- 原版的压缩媒体后端通常依赖 GStreamer；此局部构建省略 GStreamer，原版的压缩视频比较范围受此限制。本机双位宽基线 PCM 的 RenderFile 返回 0x80040218；Wave Parser 同样依赖 GStreamer。PCM 样片已验证补丁版音频，对照验证需加入 GStreamer 后重建基线。
 - Wine 自带测试套件在本次产物中关闭；随包探针供手动验收。源码构建可调整 `--disable-tests` 选项后生成上游测试。
 - 独立 prefix 负责 Wine 状态隔离。Wine 的 Z: 映射可以访问宿主文件，实际游戏请使用副本。
 
@@ -108,3 +108,17 @@ python3 outputs/poc-kit/static-check.py
 源码准备脚本同时展开原版与补丁版。补丁版构建脚本自动应用 macOS 平台补丁、VMR7 窗口呈现补丁并生成配置头、请求代码和 Vulkan 头文件；Vulkan XML 的摘要见 `vulkan-generation-lock.json`。
 
 本目录的 Wine/FFmpeg/FreeType 等组件各自遵循其原始开源许可证。交付的 `wine-poc-rebuild.tar` 保存源码归档、工具归档、锁定摘要和构建配方；在新目录展开后按上述命令重建。构建需要 Xcode Command Line Tools、CMake 和 pkg-config；本机后两者来自 `/opt/homebrew/bin`。
+
+## 扩展验证（2026-10-12）
+
+双位宽 VMR9 的 WMV2 样片经用户确认动态画面、音频正常，完整播放结束；双位宽补丁版 PCM 经用户确认测试音正常。双位宽 WMVCore 各读取 359 个样本、两个输出，返回 NS_E_NO_MORE_SAMPLES。
+
+`wow64-demuxer-cleanup.patch` 修正 WoW64 demuxer 销毁桥接的参数结构类型，消除 32 位释放时的访问异常。修复后的两种位宽 reader 均正常结束，32 位默认 WMV2 播放回归完成。源码、运行模块、摘要和日志见 `wow64-demuxer-cleanup-fix.json`。
+
+实际游戏使用独立数据目录：
+
+```bash
+WINE_POC_DATA="$HOME/codes/ge-proton-macos-wine-poc/work/poc/game-tests" ./run.sh media "/绝对路径/游戏.exe"
+```
+
+Media Foundation API 与实际游戏继续保留独立验证范围。

@@ -88,5 +88,102 @@
       "exit_code": 0
     }
   ],
-  "active_patch": "macos-vmr7-window.patch"
+  "active_patch": "macos-vmr7-window.patch",
+  "extended_validation": [
+    {
+      "test": "WMVCore reader",
+      "bits": "x86",
+      "log": "work/poc/user-tests/logs/media/20261012-013811-63906.log",
+      "exit_code": 0,
+      "samples": 359,
+      "outputs": 2,
+      "end_hresult": "0xc00d0bcf",
+      "cleanup_warning": false
+    },
+    {
+      "test": "WMVCore reader",
+      "bits": "x64",
+      "log": "work/poc/user-tests/logs/media/20261012-013905-64109.log",
+      "exit_code": 0,
+      "samples": 359,
+      "outputs": 2,
+      "end_hresult": "0xc00d0bcf",
+      "cleanup_warning": false
+    },
+    {
+      "test": "VMR9 WMV2",
+      "bits": "x86",
+      "log": "work/poc/user-tests/logs/media/20261012-013841-64019.log",
+      "exit_code": 0,
+      "completion_event": 1,
+      "stop_hresult": "0x00000000",
+      "user_observation": "moving picture and audio normal",
+      "cleanup_warning": false
+    },
+    {
+      "test": "VMR9 WMV2",
+      "bits": "x64",
+      "log": "work/poc/user-tests/logs/media/20261012-013654-63601.log",
+      "exit_code": 0,
+      "completion_event": 1,
+      "stop_hresult": "0x00000000",
+      "user_observation": "moving picture and audio normal",
+      "cleanup_warning": false
+    },
+    {
+      "test": "PCM",
+      "bits": "x86",
+      "log": "work/poc/user-tests/logs/media/20261012-013939-64171.log",
+      "exit_code": 0,
+      "completion_event": 1,
+      "stop_hresult": "0x00000000",
+      "user_observation": "test tone audible",
+      "cleanup_warning": false
+    },
+    {
+      "test": "PCM",
+      "bits": "x64",
+      "log": "work/poc/user-tests/logs/media/20261012-013823-63961.log",
+      "exit_code": 0,
+      "completion_event": 1,
+      "stop_hresult": "0x00000000",
+      "user_observation": "test tone audible",
+      "cleanup_warning": false
+    },
+    {
+      "test": "default WMV2 after cleanup fix",
+      "bits": "x86",
+      "log": "work/poc/user-tests/logs/media/20261012-014017-64235.log",
+      "exit_code": 0,
+      "completion_event": 1,
+      "stop_hresult": "0x00000000",
+      "user_observation": "runtime completion regression; earlier picture/audio confirmation",
+      "cleanup_warning": false
+    }
+  ],
+  "baseline_pcm": {
+    "result": "unavailable with this configured build",
+    "cause": "Quartz Wave Parser delegates to the winegstreamer class; baseline configured without GStreamer",
+    "first_startup_log": "work/poc/user-tests/logs/baseline/20261012-013738-63769.log",
+    "first_startup_exit_code": 53,
+    "tests": [
+      {
+        "bits": "x86",
+        "log": "work/poc/user-tests/logs/baseline/20261012-013902-64068.log",
+        "exit_code": 1,
+        "render_file_hresult": "0x80040218"
+      },
+      {
+        "bits": "x64",
+        "log": "work/poc/user-tests/logs/baseline/20261012-014020-64278.log",
+        "exit_code": 1,
+        "render_file_hresult": "0x80040218"
+      }
+    ]
+  },
+  "remaining_scope": [
+    "actual game: user testing",
+    "Media Foundation APIs: separate validation",
+    "baseline PCM A/B requires GStreamer-enabled build"
+  ]
 }

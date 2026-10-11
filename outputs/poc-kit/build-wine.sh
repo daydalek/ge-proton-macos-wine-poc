@@ -28,7 +28,7 @@ test -x "$tools/bin/autoconf"
 test -x "$tools/llvm-mingw-20260616-ucrt-macos-universal/bin/lld-link"
 mkdir -p "$root/build/$variant" "$root/stage/$variant" "$root/logs/$variant"
 if test "$variant" = media; then
-  for patch_name in macos-platform.patch macos-vmr7-window.patch; do
+  for patch_name in macos-platform.patch macos-vmr7-window.patch wow64-demuxer-cleanup.patch; do
   patch_file="$project_dir/outputs/poc-kit/$patch_name"
   if git -C "$src" apply --check "$patch_file" 2>/dev/null; then
     git -C "$src" apply "$patch_file"
