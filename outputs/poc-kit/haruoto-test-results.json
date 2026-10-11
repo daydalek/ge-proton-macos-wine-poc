@@ -1,0 +1,52 @@
+{
+  "date": "2026-10-12",
+  "original_game_directory": "<USER_GAMES>/春天的足音",
+  "test_copy": "work/poc/game-tests/haruoto-copy",
+  "data_directory": "work/poc/game-tests/haruoto",
+  "wine_variant": "media",
+  "wine_branch": "codex/macos-media-fix",
+  "entrypoints": {
+    "haruoto.exe": {
+      "result": "OP picture complete, aligned and audible; user reports return to menu and continued interaction",
+      "log": "work/poc/game-tests/haruoto/logs/media/20261012-015306-66112.log",
+      "copied_frames": 1049,
+      "natural_completion_event_confirmed_in_log": false
+    },
+    "春天的足音.exe": {
+      "result": "startup failure before movie playback",
+      "exit_code": 1,
+      "log": "work/poc/game-tests/haruoto/logs/media/20261012-014351-64815.log",
+      "error": "nested exception on signal stack"
+    }
+  },
+  "application_setting": {
+    "key": "HKCU\\Software\\Wine\\AppDefaults\\haruoto.exe\\Direct3D",
+    "name": "renderer",
+    "type": "REG_SZ",
+    "value": "gdi",
+    "scope": "isolated game test prefix"
+  },
+  "position_fix": "Convert screen rectangle to parent-client coordinates before preserving Top or Left for WS_CHILD windows",
+  "regression": {
+    "before_x86": {
+      "exit_code": 1,
+      "log": "work/poc/user-tests/logs/media/20261012-015211-65960.log"
+    },
+    "after_x86": {
+      "exit_code": 0,
+      "log": "work/poc/user-tests/logs/media/20261012-015243-66029.log"
+    },
+    "after_x64": {
+      "exit_code": 0,
+      "log": "work/poc/user-tests/logs/media/20261012-015302-66073.log"
+    }
+  },
+  "source_hashes": {
+    "haruoto.exe": "3deab50e2d2fcfa9d693170f45a63f9a8d1fefdff96aba8b8c3567aea4c657be",
+    "春天的足音.exe": "b5141f07e2d3b4142a7964538e98d22661b8fd2aac0da7020ab232afc752cdc8"
+  },
+  "runtime_module_hashes": {
+    "media/lib/wine/i386-windows/quartz.dll": "d460f63286aacb6ee3347e99bc90803e5e6fbd79bf970222958a5e0ce1d79a77",
+    "media/lib/wine/x86_64-windows/quartz.dll": "21d203ceb4fddeba23e937c2927c0274b01f33d060f4e334f6f7f1bf7da7c520"
+  }
+}

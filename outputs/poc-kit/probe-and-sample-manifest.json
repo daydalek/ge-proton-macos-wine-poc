@@ -7,12 +7,12 @@
   {
     "file": "media-probe-x64.exe",
     "bytes": 290304,
-    "sha256": "a5ae56276b7a838e21000e43f130b4171ce8ebc2f19a13ef65383da7a11e1523"
+    "sha256": "868620a4d3ed4ab208939322af7be8dae8e49a50fb16940077ad3d06e679bc46"
   },
   {
     "file": "media-probe-x86.exe",
     "bytes": 274944,
-    "sha256": "0c71a7486abbab28c969624c14c4fc04ff5c5f54f576c16175a5cdfcbb144055"
+    "sha256": "895f86e00e007567a4de8bdc93e4f418e44db90eaf8ba3c2f58455428a0d8145"
   },
   {
     "file": "samples/test-mpeg1.json",
@@ -43,5 +43,20 @@
     "file": "samples/test-wmv2.wmv",
     "bytes": 1287343,
     "sha256": "65568ed446f857be336eb6b74dbd445eece0a0c02dd5c667b86eec01a622cf32"
+  },
+  {
+    "file": "child-window-probe.c",
+    "bytes": 2180,
+    "sha256": "bf1824c742394a8079ae60f2e406ea3fd6c5877d53275f1c9ff5d4e94a3d6a1f"
+  },
+  {
+    "file": "child-window-probe-x86.exe",
+    "bytes": 258560,
+    "sha256": "aa3343c47576ba418dd012f285a50f9d4df33f90a34dccb6b7a49f056b8b2158"
+  },
+  {
+    "file": "child-window-probe-x64.exe",
+    "bytes": 274432,
+    "sha256": "243debb9e86bc4602b40846b47e993ae7c12c2aed86088c400cee64eee8146ec"
   }
 ]

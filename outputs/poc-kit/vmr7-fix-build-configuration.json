@@ -8,8 +8,9 @@
   "build_log": "work/poc/logs/media/vmr7-software-ddraw-build.log",
   "modules": {
     "media/lib/wine/i386-windows/ddraw.dll": "21e965e12a74831a9461741912be2f32321bd61257a8215853f57b32e81219c1",
-    "media/lib/wine/i386-windows/quartz.dll": "b8e7e1583c3cbd0c3d623d494182046dbe89c1170b3b8f6b49f29dd9ca1e4433",
+    "media/lib/wine/i386-windows/quartz.dll": "d460f63286aacb6ee3347e99bc90803e5e6fbd79bf970222958a5e0ce1d79a77",
     "media/lib/wine/x86_64-windows/ddraw.dll": "430fa2099a748410e6c2d7d0d03551e7be1d872ef3aff85d611a733163979b9e",
-    "media/lib/wine/x86_64-windows/quartz.dll": "6a1987664c03c876b0172344fb36bc56cdd102c421dbbc91593d7ec5ab926717"
-  }
+    "media/lib/wine/x86_64-windows/quartz.dll": "21d203ceb4fddeba23e937c2927c0274b01f33d060f4e334f6f7f1bf7da7c520"
+  },
+  "subsequent_patch": "quartz-child-window-position.patch"
 }

@@ -191,3 +191,8 @@ FFmpeg 的 WMA 解码器配置改为实际组件名 `wmav1`、`wmav2`。默认 V
 ## 9. 扩展验证
 
 VMR9 WMV2、补丁版 PCM 与 WMVCore reader 已完成双位宽验证，详见 `playback-test-results.json`。测试发现并修复 WoW64 demuxer 销毁桥接的参数结构类型错误；修改 `dlls/winedmo/unixlib.c` 一行，双位宽 reader 复测正常释放。基线 PCM 因省略 GStreamer 而返回 0x80040218，记录为当前配置限制。实际游戏由用户测试，Media Foundation API 保留独立验证范围。
+
+
+## 10. 实际游戏验证：《春天的足音》
+
+原始入口 `haruoto.exe` 在副本和独立 prefix 中经用户确认 OP 画面完整、对齐、音频正常，返回菜单后仍可操作。为该应用设置 renderer=gdi，覆盖游戏窗口与视频子窗口混合呈现的黑屏；Quartz child Left/Top 坐标转换修复了向右偏移和裁切。双位宽坐标回归探针通过，32 位修复前对照失败。汉化入口在启动时触发嵌套异常，保留为未解决项。用户反馈与运行事件证据分别记录在 `haruoto-test-results.json`。

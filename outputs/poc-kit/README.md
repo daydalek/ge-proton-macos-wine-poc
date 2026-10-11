@@ -122,3 +122,9 @@ WINE_POC_DATA="$HOME/codes/ge-proton-macos-wine-poc/work/poc/game-tests" ./run.s
 ```
 
 Media Foundation API 与实际游戏继续保留独立验证范围。
+
+## 《春天的足音》实际游戏验证
+
+在游戏副本和独立 prefix 中，`haruoto.exe` 原始入口的 OP 已由用户确认画面完整、位置正确、音频正常，返回菜单后仍可操作。应用专属 `Direct3D/renderer=gdi` 配置解决游戏窗口与视频子窗口混合呈现的黑屏；`quartz-child-window-position.patch` 修正独立 Left/Top 设置时的屏幕坐标与父窗口坐标混用，消除向右偏移及裁切。双位宽回归探针通过，修复前 32 位探针可复现失败。
+
+从项目根目录执行 `bash outputs/poc-kit/test-haruoto.sh` 可复用测试副本与专属配置。汉化入口 `春天的足音.exe` 在启动阶段触发嵌套异常，记录为独立未解决项。用户确认结束后菜单可操作；本轮日志的 `EC_COMPLETE` 证据单独保存在 JSON 中。详见 `haruoto-test-results.json`。
