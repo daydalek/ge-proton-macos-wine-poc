@@ -128,3 +128,8 @@ Media Foundation API 与实际游戏继续保留独立验证范围。
 在游戏副本和独立 prefix 中，`haruoto.exe` 原始入口的 OP 已由用户确认画面完整、位置正确、音频正常，返回菜单后仍可操作。应用专属 `Direct3D/renderer=gdi` 配置解决游戏窗口与视频子窗口混合呈现的黑屏；`quartz-child-window-position.patch` 修正独立 Left/Top 设置时的屏幕坐标与父窗口坐标混用，消除向右偏移及裁切。双位宽回归探针通过，修复前 32 位探针可复现失败。
 
 从项目根目录执行 `bash outputs/poc-kit/test-haruoto.sh` 可复用测试副本与专属配置。汉化入口 `春天的足音.exe` 在启动阶段触发嵌套异常，记录为独立未解决项。用户确认结束后菜单可操作；本轮日志的 `EC_COMPLETE` 证据单独保存在 JSON 中。详见 `haruoto-test-results.json`。
+
+
+## 《青空下的加缪》实际游戏验证（2026-10-12）
+
+使用游戏副本、独立 prefix 和 `青い空のカミュ.exe` 入口，用户确认标题菜单正常、OP 动态画面完整且声音正常、结束后菜单仍可操作。日志确认 WMV3 + WMA v2，经 WMVCore / WineDMO 解码、VMR9 呈现。沿用现有补丁版 Wine 和默认应用配置。日志记录 demuxer EOF 与进程退出码 0；用户反馈和 EC_COMPLETE 检测结果分别保存在 `camus-test-results.json`。

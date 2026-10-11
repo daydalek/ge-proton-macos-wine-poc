@@ -28,7 +28,7 @@ shutil.copytree(kit / 'licenses', package / 'licenses')
 for name in ('media-probe-x86.exe', 'media-probe-x64.exe', 'media-probe.c',
              'child-window-probe-x86.exe', 'child-window-probe-x64.exe', 'child-window-probe.c',
              'run-packaged.sh', 'probe-packaged.sh', 'README.md',
-             'source-lock.json', 'dependency-lock.json', 'macos-platform.patch', 'macos-vmr7-window.patch', 'wow64-demuxer-cleanup.patch', 'quartz-child-window-position.patch', 'haruoto-test-results.json', 'wow64-demuxer-cleanup-fix.json',
+             'source-lock.json', 'dependency-lock.json', 'macos-platform.patch', 'macos-vmr7-window.patch', 'wow64-demuxer-cleanup.patch', 'quartz-child-window-position.patch', 'haruoto-test-results.json', 'camus-test-results.json', 'wow64-demuxer-cleanup-fix.json',
              'playback-test-results.json', 'vmr7-fix-build-configuration.json',
              'vulkan-generation-lock.json', 'probe-and-sample-manifest.json',
              'platform-patch-check.json', 'build-configuration.json'):

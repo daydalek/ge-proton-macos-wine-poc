@@ -196,3 +196,8 @@ VMR9 WMV2、补丁版 PCM 与 WMVCore reader 已完成双位宽验证，详见 `
 ## 10. 实际游戏验证：《春天的足音》
 
 原始入口 `haruoto.exe` 在副本和独立 prefix 中经用户确认 OP 画面完整、对齐、音频正常，返回菜单后仍可操作。为该应用设置 renderer=gdi，覆盖游戏窗口与视频子窗口混合呈现的黑屏；Quartz child Left/Top 坐标转换修复了向右偏移和裁切。双位宽坐标回归探针通过，32 位修复前对照失败。汉化入口在启动时触发嵌套异常，保留为未解决项。用户反馈与运行事件证据分别记录在 `haruoto-test-results.json`。
+
+
+## 《青空下的加缪》实际游戏验证（2026-10-12）
+
+使用游戏副本、独立 prefix 和 `青い空のカミュ.exe` 入口，用户确认标题菜单正常、OP 动态画面完整且声音正常、结束后菜单仍可操作。日志确认 WMV3 + WMA v2，经 WMVCore / WineDMO 解码、VMR9 呈现。沿用现有补丁版 Wine 和默认应用配置。日志记录 demuxer EOF 与进程退出码 0；用户反馈和 EC_COMPLETE 检测结果分别保存在 `camus-test-results.json`。

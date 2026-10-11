@@ -1,0 +1,34 @@
+{
+  "date": "2026-10-12",
+  "game": "青空下的加缪",
+  "original_game_directory": "<USER_GAMES>/青空下的加缪/青空下的加缪",
+  "test_copy": "work/poc/game-tests/camus-copy",
+  "data_directory": "work/poc/game-tests/camus",
+  "entrypoint": "青い空のカミュ.exe",
+  "architecture": "PE32 i386 under macOS x86_64 Wine new WoW64/Rosetta",
+  "wine_variant": "media",
+  "wine_branch": "codex/macos-media-fix",
+  "log": "work/poc/game-tests/camus/logs/media/20261012-015840-66747.log",
+  "source_hashes": {
+    "青い空のカミュ.exe": "bdc899bbf8205f0fba1bda348294dc15484aab1fdc200c461f87c8ae7caf0d8c",
+    "plugin/krmovie.dll": "4140c86f6e4e1a1e733e9bc2c71803cbe1c436ca9c9844d4f5868e1c2c5a6c1e"
+  },
+  "user_feedback": {
+    "startup": "正常显示标题菜单",
+    "op_playback": "动态画面完整、声音正常",
+    "after_playback": "正常返回，菜单仍可操作"
+  },
+  "runtime_evidence": {
+    "video_codec": "wmv3",
+    "audio_codec": "wmav2",
+    "renderer": "Video Mixing Render 9",
+    "api": "DirectShow with WMVCore sync reader and WineDMO/FFmpeg",
+    "graph_run_success": true,
+    "decoder_frame_count": 476,
+    "demuxer_eof": true,
+    "natural_completion_event_confirmed_in_log": false,
+    "exit_code": 0
+  },
+  "application_registry_changes": [],
+  "validation_boundary": "Visible playback and menu return confirmed by user; natural completion event reported separately from observation."
+}
