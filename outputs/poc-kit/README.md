@@ -133,3 +133,10 @@ Media Foundation API 与实际游戏继续保留独立验证范围。
 ## 《青空下的加缪》实际游戏验证（2026-10-12）
 
 使用游戏副本、独立 prefix 和 `青い空のカミュ.exe` 入口，用户确认标题菜单正常、OP 动态画面完整且声音正常、结束后菜单仍可操作。日志确认 WMV3 + WMA v2，经 WMVCore / WineDMO 解码、VMR9 呈现。沿用现有补丁版 Wine 和默认应用配置。日志记录 demuxer EOF 与进程退出码 0；用户反馈和 EC_COMPLETE 检测结果分别保存在 `camus-test-results.json`。
+
+
+## Rewrite+ 验证（2026-10-12）
+
+汉化入口、原版入口及直接启动 SiglusEngine 均在视频阶段之前触发 `rosetta error: unsupported privilege level: 104`。异常日志包含 WoW64 指令异常处理路径，具体根因继续待查。游戏内播放保留为待验证项。
+
+游戏副本的 `mov/op00.wmv`（WMV3/WMA v2，1280×720）和 `mov/op01.mpg`（MPEG-1/MP2，1280×720）均通过 32 位默认渲染探针的 20 秒播放测试，用户确认动态画面完整、声音正常；RenderFile、Run、Stop 返回 S_OK。测试采用主动停止，完整自然结束保留独立验证。详情见 `rewrite-test-results.json`。

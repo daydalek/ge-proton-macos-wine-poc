@@ -1,0 +1,84 @@
+{
+  "date": "2026-10-12",
+  "game": "Rewrite+",
+  "original_game_directory": "<USER_GAMES>/Rewrite+",
+  "test_copy": "work/poc/game-tests/rewrite-copy",
+  "data_directory": "work/poc/game-tests/rewrite",
+  "wine_variant": "media",
+  "wine_branch": "codex/macos-media-fix",
+  "entrypoints": {
+    "Rewrite+汉化版.exe": {
+      "log": "work/poc/game-tests/rewrite/logs/media/20261012-020211-67164.log",
+      "result": "startup blocked",
+      "error": "rosetta error: unsupported privilege level: 104"
+    },
+    "Rewrite+原版.exe": {
+      "log": "work/poc/game-tests/rewrite/logs/media/20261012-020235-67225.log",
+      "result": "startup blocked",
+      "error": "rosetta error: unsupported privilege level: 104"
+    },
+    "SiglusEngine.exe": {
+      "log": "work/poc/game-tests/rewrite/logs/media/20261012-020256-67262.log",
+      "result": "startup blocked",
+      "error": "rosetta error: unsupported privilege level: 104"
+    }
+  },
+  "source_hashes": {
+    "Rewrite+汉化版.exe": "bc00af4e70910164c4e7ed661a6a963e225eaab90b3be92874a0f5d00c805105",
+    "Rewrite+原版.exe": "3ac1c7c014da583a254e2af0f5ac636aa0fe140f382ac123c9939d21af5ad6ba",
+    "SiglusEngine.exe": "739153681fbb0bc1d98f8a41f4e4ee94b35b01c4f61f47b99ba9bbd97ccc5570"
+  },
+  "startup_user_feedback": "始终没有游戏窗口",
+  "seh_evidence": {
+    "log": "work/poc/game-tests/rewrite/logs/media/20261012-020256-67262.log",
+    "exception": "EXCEPTION_ILLEGAL_INSTRUCTION 0xc000001d",
+    "exception_address": "0x7bd5241a",
+    "wow64_backtrace": "wow64cpu.dll +0x110c; wow64.dll +0xe4ee",
+    "status": "diagnostic lead; root cause remains unresolved"
+  },
+  "movie_resource_tests": [
+    {
+      "file": "mov/op00.wmv",
+      "sha256": "54f1a41a6fb67139ea9c46ecc895bc25ed4fcdcb43d27da6d7de9361e59daf67",
+      "video_codec": "wmv3",
+      "audio_codec": "wmav2",
+      "resolution": [
+        1280,
+        720
+      ],
+      "duration_seconds": 177.7,
+      "probe": "media-probe-x86.exe",
+      "renderer": "default",
+      "requested_stop_ms": 20000,
+      "log": "work/poc/game-tests/rewrite/logs/media/20261012-020316-67300.log",
+      "user_feedback": "动态画面完整、声音正常",
+      "render_file_s_ok": true,
+      "run_s_ok": true,
+      "stop_s_ok": true,
+      "requested_stop_recorded": true,
+      "scope": "20-second resource playback; game playback and full natural completion remain unverified"
+    },
+    {
+      "file": "mov/op01.mpg",
+      "sha256": "fc65ab8a378d6fe0950679303151790b3d2907f9ad3879737ea47227366e4c5a",
+      "video_codec": "mpeg1video",
+      "audio_codec": "mp2",
+      "resolution": [
+        1280,
+        720
+      ],
+      "duration_seconds": 92.424,
+      "probe": "media-probe-x86.exe",
+      "renderer": "default",
+      "requested_stop_ms": 20000,
+      "log": "work/poc/game-tests/rewrite/logs/media/20261012-020342-67350.log",
+      "user_feedback": "动态画面完整、声音正常",
+      "render_file_s_ok": true,
+      "run_s_ok": true,
+      "stop_s_ok": true,
+      "requested_stop_recorded": true,
+      "scope": "20-second resource playback; game playback and full natural completion remain unverified"
+    }
+  ],
+  "application_registry_changes": []
+}
