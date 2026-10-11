@@ -1,0 +1,24 @@
+checking build system type... aarch64-apple-darwin27.2.0
+checking host system type... x86_64-apple-darwin
+checking for x86_64-apple-darwin-gcc... /usr/bin/clang -arch x86_64
+checking whether the C compiler works... yes
+checking for C compiler default output file name... a.out
+checking for suffix of executables... 
+checking whether we are cross compiling... no
+checking for suffix of object files... o
+checking whether the compiler supports GNU C... yes
+checking whether /usr/bin/clang -arch x86_64 accepts -g... yes
+checking for /usr/bin/clang -arch x86_64 option to enable C11 features... none needed
+checking whether the compiler supports GNU C++... yes
+checking whether /usr/bin/clang++ -arch x86_64 accepts -g... yes
+checking for /usr/bin/clang++ -arch x86_64 option to enable C++11 features... none needed
+checking for x86_64-apple-darwin-cpp... no
+checking for cpp... cpp
+checking for x86_64-apple-darwin-ld... no
+checking for ld... ld
+checking for the directory containing the Wine tools... none needed
+checking for flex... flex
+checking whether flex is recent enough... yes
+checking for bison... bison
+checking whether bison is recent enough... no
+configure: error: Your bison version is too old. Please install bison version 3.0 or newer.

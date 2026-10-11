@@ -1,0 +1,15 @@
+{
+  "date": "2026-10-12",
+  "wine_commit": "46b29104e3741fe23bf5e2547196a253aab88c89",
+  "patch": "macos-vmr7-window.patch",
+  "patch_sha256": "6db1ac93d7bea46611514ad2a3c4914719100c3b228f967f5a7aa97204d46a18",
+  "patch_clean_apply_and_source_match": true,
+  "native_opengl_modules": "original packaged modules retained",
+  "build_log": "work/poc/logs/media/vmr7-software-ddraw-build.log",
+  "modules": {
+    "media/lib/wine/i386-windows/ddraw.dll": "21e965e12a74831a9461741912be2f32321bd61257a8215853f57b32e81219c1",
+    "media/lib/wine/i386-windows/quartz.dll": "b8e7e1583c3cbd0c3d623d494182046dbe89c1170b3b8f6b49f29dd9ca1e4433",
+    "media/lib/wine/x86_64-windows/ddraw.dll": "430fa2099a748410e6c2d7d0d03551e7be1d872ef3aff85d611a733163979b9e",
+    "media/lib/wine/x86_64-windows/quartz.dll": "6a1987664c03c876b0172344fb36bc56cdd102c421dbbc91593d7ec5ab926717"
+  }
+}

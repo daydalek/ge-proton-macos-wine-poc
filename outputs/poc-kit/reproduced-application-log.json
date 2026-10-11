@@ -1,0 +1,268 @@
+[
+  {
+    "patch": "0134-winegstreamer-Don-t-force-x11-display-type.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0001-winedmo-remove-winegstreamer-media-backend.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0002-mfreadwrite-make-source-reader-video-playback-resili.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0003-mf-stabilize-media-session-and-media-engine-playback.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0004-quartz-adapt-legacy-video-paths-for-winedmo.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0005-audio-smooth-decoded-media-playback.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0006-proton-update-runtime-support-for-media-rework.patch",
+    "excluded_paths": [
+      "loader/wine.inf.in"
+    ],
+    "adaptation": "Replace the single winegstreamer registration with winedmo."
+  },
+  {
+    "patch": "0007-winedmo-dsound-dmsynth-dmime-fix-audio-and-video-pla.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0008-fix-video-playback-in-tokyo-necro.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0009-fix-atelier-marie-remake-hang-after-intro-cutscene.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0009-fix-for-arcania-games-video-playback.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0010-add-video-playback-fix-for-trails-in-the-sky-1-2-3.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0011-rsx-Add-built-in-RSX3D-compatibility-shim.patch",
+    "excluded_paths": [
+      "configure"
+    ],
+    "adaptation": "Regenerate configure from configure.ac before building."
+  },
+  {
+    "patch": "0012-fix-video-playback-in-tex-murphy-overseer.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0013-winedmo-respect-asf-stream-selection.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0014-winedmo-limit-directshow-video-transform-drain.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0015-winedmo-open-remote-hls-playlists-by-url.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0016-mf-resolve-embedded-bytestream-media-from-current-position.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0017-qasf-use-allocator-backed-video-output.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0018-winedmo-ignore-no-op-video-decoder-format-changes.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0019-winedmo-fill-codec-aligned-video-padding.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0020-winepulse-ignore-wrapped-long-run-timing-gaps.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0021-winepulse-recover-wrapped-long-run-timing-gaps.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0022-winedmo-propagate-real-video-decoder-format-changes.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0022-winepulse-rebase-starved-playback-streams.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0023-winedmo-complete-video-drain-with-need-more-input.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0024-mf-call-sample-grabber-callback-outside-sink-lock.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0025-winedmo-assemble-fragmented-h264-input.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0026-qasf-honor-allocator-video-row-orientation.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0027-qasf-decommit-allocators-before-stopping-reader.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0028-winedmo-open-googlevideo-progressive-streams-by-url.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0029-winedmo-do-not-seek-live-hls-sources.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0030-winedmo-normalize-live-hls-timestamps.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0031-mfmediaengine-honor-autoplay-on-load.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0032-mfmediaengine-clear-pending-pause-after-scrub-play.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0033-winedmo-clamp-negative-video-source-pts.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0034-winedmo-fill-alpha-for-mf-rgb32-output.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0035-winedmo-fill-alpha-for-video-processor-rgb32-output.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0036-mfmediaengine-avoid-duplicate-pause-after-scrub.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0037-mfmediaengine-report-live-ranges-correctly.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0038-mfmediaengine-bridge-cross-device-video-frames.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0039-mfmediaengine-bridge-live-video-frames.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0040-winedmo-probe-h264-display-dimensions.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0041-winedmo-drop-discard-marked-demuxer-packets.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0042-mfmediaengine-trace-live-playback-state.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0043-mfmediaengine-diagnose-live-video-readiness.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0044-mfmediaengine-trace-live-client-frame-delivery.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0045-mfmediaengine-read-media-type-stream-attributes.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0046-mfmediaengine-implement-stream-selection-query.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0047-mfmediaengine-trace-live-readiness-queries.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0048-mfmediaengine-diagnose-live-dxgi-transfer.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0049-mfmediaengine-diagnose-live-texture-pixels.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0050-mfmediaengine-use-system-memory-for-live-video.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0051-mfmediaengine-diagnose-live-render-output.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0052-mfmediaengine-diagnose-live-notifications.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0053-mfmediaengine-compare-client-video-textures.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0054-mfmediaengine-trace-live-buffered-range-length.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0055-mfmediaengine-preserve-gstreamer-live-hls-duration-semantics.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0056-rtworkq-release-completed-serial-work-items.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0057-mfreadwrite-drain-source-reader-transforms-on-demand.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0058-mf-preserve-natural-presentation-completion.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0059-mf-serialize-replay-after-end-of-presentation.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0060-quartz-implement-colour-filter.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0061-qasf-deliver-compressed-asf-streams.patch",
+    "excluded_paths": []
+  },
+  {
+    "patch": "0062-winedmo-negotiate-coded-h264-nv12-output.patch",
+    "excluded_paths": []
+  }
+]

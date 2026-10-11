@@ -1,0 +1,47 @@
+[
+  {
+    "file": "media-probe.c",
+    "bytes": 6874,
+    "sha256": "7e93bb02929f8e340b3020681b14d508aca116a4c231ab6e6b45b268c26414d1"
+  },
+  {
+    "file": "media-probe-x64.exe",
+    "bytes": 290304,
+    "sha256": "a5ae56276b7a838e21000e43f130b4171ce8ebc2f19a13ef65383da7a11e1523"
+  },
+  {
+    "file": "media-probe-x86.exe",
+    "bytes": 274944,
+    "sha256": "0c71a7486abbab28c969624c14c4fc04ff5c5f54f576c16175a5cdfcbb144055"
+  },
+  {
+    "file": "samples/test-mpeg1.json",
+    "bytes": 3885,
+    "sha256": "be7c7dda2cb0aa567f6337a5abc5027b79a69382ab8db0b01f39ac68e51d6c99"
+  },
+  {
+    "file": "samples/test-mpeg1.mpg",
+    "bytes": 1271808,
+    "sha256": "92d541df0c9cc04e1e6fcad0e26fbed7e6bd780483200f32a4c3a46abc5889ed"
+  },
+  {
+    "file": "samples/test-pcm.json",
+    "bytes": 1773,
+    "sha256": "543c0e3beb63006ef61a9f2d0bf72bfaf058ca4f23f7c4afcac56dc60777d7ba"
+  },
+  {
+    "file": "samples/test-pcm.wav",
+    "bytes": 705678,
+    "sha256": "e2f2ab0ea3639c8398cf84e0d200bf11c12a25340d2b5f3ae6cfa8e26904bcac"
+  },
+  {
+    "file": "samples/test-wmv2.json",
+    "bytes": 3357,
+    "sha256": "ea2a621a0fc6aa0081a821769ded1c1d2aa1f92286146db98a5a0d7217c4cb91"
+  },
+  {
+    "file": "samples/test-wmv2.wmv",
+    "bytes": 1287343,
+    "sha256": "65568ed446f857be336eb6b74dbd445eece0a0c02dd5c667b86eec01a622cf32"
+  }
+]

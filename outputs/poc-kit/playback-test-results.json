@@ -1,0 +1,92 @@
+{
+  "date": "2026-10-12",
+  "visual_observation": "user confirmed moving color test pattern and audio for both x86/x64 GDI",
+  "gdi_original_sample": [
+    {
+      "bits": "x86",
+      "log": "work/poc/user-tests/logs/media/20261012-010804-51731.log",
+      "exit_code": 0,
+      "completion_event": 1,
+      "stop_hresult": "0x00000000"
+    },
+    {
+      "bits": "x64",
+      "log": "work/poc/user-tests/logs/media/20261012-010823-51918.log",
+      "exit_code": 0,
+      "completion_event": 1,
+      "stop_hresult": "0x00000000"
+    }
+  ],
+  "default_renderer": "macOS VMR7 software surfaces and window DC presentation; user confirmed moving picture and audio on x86/x64",
+  "looped_sample": "temporary 60s remux sample produced EC_ERRORABORT during playback; original 8s sample completed",
+  "scope": "default DirectShow VMR7 and explicit GDI probes on this host; game, VMR9 and Media Foundation require independent validation",
+  "default_original_samples": [
+    {
+      "bits": "x86",
+      "sample": "wmv2",
+      "log": "work/poc/user-tests/logs/media/20261012-012723-62062.log",
+      "exit_code": 0,
+      "completion_event": 1,
+      "render_file_hresult": "0x00000000",
+      "run_hresult": "0x00000000",
+      "stop_hresult": "0x00000000",
+      "visual_observation": "user confirmed moving color test pattern and audio",
+      "presented_frames": 192
+    },
+    {
+      "bits": "x64",
+      "sample": "wmv2",
+      "log": "work/poc/user-tests/logs/media/20261012-012751-62143.log",
+      "exit_code": 0,
+      "completion_event": 1,
+      "render_file_hresult": "0x00000000",
+      "run_hresult": "0x00000000",
+      "stop_hresult": "0x00000000",
+      "visual_observation": "user confirmed moving color test pattern and audio",
+      "presented_frames": 192
+    },
+    {
+      "bits": "x86",
+      "sample": "mpeg1",
+      "log": "work/poc/user-tests/logs/media/20261012-012818-62204.log",
+      "exit_code": 0,
+      "completion_event": 1,
+      "render_file_hresult": "0x00000000",
+      "run_hresult": "0x00000000",
+      "stop_hresult": "0x00000000",
+      "visual_observation": "user confirmed moving color test pattern and audio",
+      "presented_frames": 191
+    },
+    {
+      "bits": "x64",
+      "sample": "mpeg1",
+      "log": "work/poc/user-tests/logs/media/20261012-012852-62277.log",
+      "exit_code": 0,
+      "completion_event": 1,
+      "render_file_hresult": "0x00000000",
+      "run_hresult": "0x00000000",
+      "stop_hresult": "0x00000000",
+      "visual_observation": "user confirmed moving color test pattern and audio",
+      "presented_frames": 191
+    }
+  ],
+  "two_second_stop": [
+    {
+      "bits": "x86",
+      "sample": "wmv2",
+      "log": "work/poc/user-tests/logs/media/20261012-012911-62343.log",
+      "requested_stop_ms": 2000,
+      "stop_hresult": "0x00000000",
+      "exit_code": 0
+    },
+    {
+      "bits": "x64",
+      "sample": "wmv2",
+      "log": "work/poc/user-tests/logs/media/20261012-012942-62411.log",
+      "requested_stop_ms": 2000,
+      "stop_hresult": "0x00000000",
+      "exit_code": 0
+    }
+  ],
+  "active_patch": "macos-vmr7-window.patch"
+}

@@ -1,0 +1,18 @@
+{
+  "files": [
+    "dlls/ntdll/unix/loader.c",
+    "dlls/ntdll/unix/fsync.c",
+    "server/fsync.c",
+    "dlls/ntdll/unix/ntsync_tmp.h",
+    "server/ntsync_tmp.h",
+    "dlls/ntdll/unix/signal_x86_64.c",
+    "dlls/win32u/opengl.c",
+    "dlls/win32u/vulkan.c",
+    "dlls/winedmo/media-converter/media-converter.h",
+    "dlls/ntdll/unix/system.c"
+  ],
+  "forward_apply": "passed on independently prepared complete source tree",
+  "byte_comparison": "passed",
+  "reverse_check": "passed",
+  "sha256": "a031daedb28ce3c588d7415b1781750d9e94001bdc01e7a7766d295ee483b954"
+}

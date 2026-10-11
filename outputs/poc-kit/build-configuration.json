@@ -1,0 +1,42 @@
+{
+  "date": "2026-10-12",
+  "system": "macOS 27.2 build 26B5101f",
+  "host_compiler": "Apple clang 21.0.0 (clang-2100.3.33.1)",
+  "pe_compiler": "LLVM-mingw 20260616 / clang 22.1.8",
+  "variants": {
+    "baseline": {
+      "compile": "completed",
+      "install": "completed",
+      "HAVE_FFMPEG": true,
+      "host_arch": "x86_64",
+      "pe_archs": [
+        "i386",
+        "x86_64"
+      ],
+      "coreaudio_libs": "-framework CoreFoundation -framework CoreAudio -framework AudioUnit -framework AudioToolbox -framework CoreMIDI",
+      "configure_sha256": "4afa13e3d98adbcb1ff9bd8e9f786efa37dae5c91c03aefacf77ffe6f912f7cb",
+      "build_log_sha256": "a28156b9afe4a3231b55d9351c0f44e323b454f80c1ac828461abaef50d7f8ac",
+      "install_log_sha256": "0c92fa8639cbfd8df306b1e914d2c7c05edad4b338d1abc773a909141c859e49"
+    },
+    "media": {
+      "compile": "completed",
+      "install": "completed",
+      "HAVE_FFMPEG": true,
+      "host_arch": "x86_64",
+      "pe_archs": [
+        "i386",
+        "x86_64"
+      ],
+      "coreaudio_libs": "-framework CoreFoundation -framework CoreAudio -framework AudioUnit -framework AudioToolbox -framework CoreMIDI",
+      "configure_sha256": "4c3f612d466c0f49780a45e8a3e60d6514740ca251a5b390ee74ad97db5f12fc",
+      "build_log_sha256": "48ec26238af00a5d1f9023ca87e70e1b15a58e9ed7e54083b284fcf2c3870039",
+      "install_log_sha256": "61da62a84ef275a4f5889d515bc4d7864f74fbef36b998d2c7c512bc5218d469"
+    }
+  },
+  "media_disabled_modules": [
+    "amd_ags_x64",
+    "loader64"
+  ],
+  "media_final_parallel_jobs": 6,
+  "runtime_acceptance": "User-owned"
+}

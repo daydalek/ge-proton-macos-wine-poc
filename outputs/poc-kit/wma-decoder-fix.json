@@ -1,0 +1,17 @@
+{
+  "issue": "WMA audio decoder names were wma1,wma2; FFmpeg names are wmav1,wmav2",
+  "enabled_decoders": [
+    "wmav1",
+    "wmav2"
+  ],
+  "runtime_acceptance": "user",
+  "updated_libraries": [
+    "deps/lib/libavfilter.11.14.100.dylib",
+    "deps/lib/libswresample.6.3.100.dylib",
+    "deps/lib/libavutil.60.26.100.dylib",
+    "deps/lib/libavcodec.62.28.100.dylib",
+    "deps/lib/libavdevice.62.3.100.dylib",
+    "deps/lib/libavformat.62.12.100.dylib",
+    "deps/lib/libswscale.9.5.100.dylib"
+  ]
+}

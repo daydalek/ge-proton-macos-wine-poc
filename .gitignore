@@ -1,0 +1,6 @@
+work/
+outputs/wine-poc/
+outputs/*.tar
+outputs/*.tar.gz
+.DS_Store
+__pycache__/

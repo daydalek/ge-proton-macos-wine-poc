@@ -1,0 +1,110 @@
+# macOS Wine 多媒体 PoC
+
+这套构建用于 Apple Silicon 上的 GE-Proton 11 多媒体移植验证。包含 x86-64 macOS Wine、i386/x86_64 Windows 模块、局部 FFmpeg/FreeType、两种位宽的测试探针和 8 秒 WMV2/MPEG-1/PCM 样本。本机播放测试及用户画面反馈记录见下文。
+
+`baseline/` 是上游 Wine 11.0；`media/` 是 GE-Proton 11-7 锁定的 Valve Wine 加 64 个多媒体补丁和必要的 macOS 构建调整。两版分别保存 prefix、缓存和日志；启动脚本停用自动宿主菜单快捷方式生成。两个源分支存在版本及 Proton 改动差异；比较结果可用于排查，补丁因果判断应继续使用同基底的对照构建。
+
+## 已验证的播放路径（2026-10-12）
+
+本机 `media` 构建的 32 位、64 位默认 VMR7 和显式 GDI 路径均由用户确认动态画面、音频正常。默认路径播放原始 8 秒 WMV2/WMA v2 与 MPEG-1/MP2 样片，两种位宽均产生 `EC_COMPLETE`（事件 1），`Stop` 成功，进程退出码为 0。详细证据见 `playback-test-results.json`。
+
+```bash
+./probe.sh media x86 play wmv2 default
+./probe.sh media x64 play wmv2 default
+./probe.sh media x86 play mpeg1 default
+./probe.sh media x64 play mpeg1 default
+```
+
+`macos-vmr7-window.patch` 将 macOS 默认 VMR7 的视频表面放入系统内存，通过窗口 DC 呈现帧。它为 macOS 的软件 DirectDraw 请求启用 WineD3D 的 NO3D 路径，覆盖 32 位 OpenGL 能力检测崩溃及原始主表面呈现造成的透明窗口。补丁同时修改 Quartz 和 DirectDraw，包内双位宽模块已更新。原有 OpenGL 原生模块保留；实验性 OpenGL 改动保存于项目 `work/poc`。
+
+GDI 入口可用于继续定位实际游戏的渲染差异。VMR9、Media Foundation 与实际游戏效果各有独立验证范围。为观察窗口而循环拼接的 60 秒临时样片曾出现 `EC_ERRORABORT`，本轮完整播放验证使用原始 8 秒样片。
+
+## 直接运行
+
+在 `wine-poc` 目录打开终端，执行：
+
+```bash
+# 32 位 DirectShow，WMV2 默认 renderer。
+./probe.sh media x86 play wmv2 default
+
+# 64 位 DirectShow，VMR7 / VMR9。
+./probe.sh media x64 play wmv2 vmr7
+./probe.sh media x64 play wmv2 vmr9
+
+# WMVCore reader 和 MPEG-1。
+./probe.sh media x86 reader wmv2
+./probe.sh media x86 play mpeg1 default
+
+# PCM 音频回归对照。
+./probe.sh baseline x86 play pcm default
+./probe.sh media x86 play pcm default
+
+# 对比基线；媒体播放 2 秒后执行 Stop。
+./probe.sh baseline x86 play wmv2 default
+./probe.sh media x86 play wmv2 default 2000
+
+# 使用实际游戏副本；工作目录自动设为 EXE 所在目录。
+./run.sh media '/绝对路径/游戏副本/game.exe'
+```
+
+默认测试数据写到原项目的 `work/poc/user-tests`。指定另一处测试目录：
+
+```bash
+WINE_POC_DATA='/绝对路径/独立测试目录' ./probe.sh media x86 play wmv2 vmr7
+```
+
+首次启动自动创建 prefix。运行脚本打印实际 prefix 与日志路径。诊断日志默认包含 DLL 加载、Quartz、DMO 和 WMVCore；测量流畅度时可设置 `POC_WINEDEBUG=-all`。
+
+## 你的验收记录
+
+| 项目 | 记录内容 |
+|---|---|
+| 位宽 | x86 与 x64 进程均能启动；探针日志打印进程位宽 |
+| 图像 | 动态图案连续显示，方向和颜色正确；保留截图或录屏 |
+| 声音 | 测试样本包含 440 Hz 正弦波，记录是否播放和同步 |
+| Graph | 日志记录 RenderFile、实际 filter、Run、event、Stop |
+| 结束 | 自然完成、2 秒 Stop、连续启动三次均正常退出 |
+| 实际游戏 | 记录 EXE、资源、位宽、工作目录、片头完成/跳过状态 |
+| 回归 | 对已正常播放的游戏或样本分别运行 baseline 与 media |
+
+WMVCore reader 探针记录输出数量、样本长度/时间戳和结束状态。该入口用于检查读取/解码路径，图像与声音通过 DirectShow 播放入口观察。
+
+单独停止此实验的 Wine 服务：
+
+```bash
+WINEPREFIX='/打印出来的绝对prefix路径' \
+  /usr/bin/arch -x86_64 './media/bin/wineserver' -k
+```
+
+## 构建范围
+
+- 本机编译环境为 macOS 27.2、Apple clang 21 和 LLVM-mingw clang 22.1.8。当前宿主产物的最低系统版本为 macOS 27.0；较早系统需要设置对应 deployment target 后重建。
+- Rosetta 执行 x86-64 宿主代码；Windows 模块包含 i386 与 x86_64。
+- macOS 图形与声音使用 winemac/CoreAudio；Proton 的 Linux AMD AGS 模块在 macOS 配方中停用。当前 SDK 通过统一 `wine` 和 Mach-O 地址预留机制启动；额外 `loader64` 在此配方中停用。
+- `macos-platform.patch` 为 loader 分配器、futex/NTSync、TEB 初始化、EGL 条件调用、Vulkan 日志线程编号、媒体缓存 pthread 头文件、Linux CPU 拓扑覆盖及一处间接跳转汇编语法提供宿主保护。macOS 使用源码已有的标准服务器同步路径和 GS 切换路径；这些运行行为由你的验收覆盖。
+- FFmpeg 固定到 GE 的提交，启用本地 ASF/WMV/WMA、MPEG、AVI、MOV/WAV 和 H.264 的指定组件。网络媒体与额外 codec 需要扩展 FFmpeg 配方。
+- 当前局部依赖配置省略 GnuTLS/MoltenVK。需要 schannel HTTPS 或 Vulkan 的应用应增加对应依赖。
+- 原版的压缩媒体后端通常依赖 GStreamer；此局部构建省略 GStreamer，原版的压缩视频比较范围受此限制。随包 PCM/WAV 样本用于原版与补丁版的基础音频回归对照。
+- Wine 自带测试套件在本次产物中关闭；随包探针供手动验收。源码构建可调整 `--disable-tests` 选项后生成上游测试。
+- 独立 prefix 负责 Wine 状态隔离。Wine 的 Z: 映射可以访问宿主文件，实际游戏请使用副本。
+
+## 重建
+
+在原项目根目录执行：
+
+```bash
+python3 outputs/poc-kit/prepare.py  # 使用新目录；默认 work/repro
+bash outputs/poc-kit/build-deps.sh
+bash outputs/poc-kit/build-wine.sh baseline
+bash outputs/poc-kit/build-wine.sh media
+bash outputs/poc-kit/build-probes.sh
+bash outputs/poc-kit/generate-samples.sh
+python3 outputs/poc-kit/package.py
+python3 outputs/poc-kit/static-check.py
+```
+
+归档摘要见 `source-lock.json`、`dependency-lock.json`。局部安装日志保存在 `work/poc/logs`，打包的动态库路径及签名检查见 `packaging-audit.json`。已有源码准备目录可直接继续构建。
+
+源码准备脚本同时展开原版与补丁版。补丁版构建脚本自动应用 macOS 平台补丁、VMR7 窗口呈现补丁并生成配置头、请求代码和 Vulkan 头文件；Vulkan XML 的摘要见 `vulkan-generation-lock.json`。
+
+本目录的 Wine/FFmpeg/FreeType 等组件各自遵循其原始开源许可证。交付的 `wine-poc-rebuild.tar` 保存源码归档、工具归档、锁定摘要和构建配方；在新目录展开后按上述命令重建。构建需要 Xcode Command Line Tools、CMake 和 pkg-config；本机后两者来自 `/opt/homebrew/bin`。

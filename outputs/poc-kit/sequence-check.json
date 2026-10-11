@@ -1,0 +1,37 @@
+[
+  {
+    "patch": "0134-winegstreamer-Don-t-force-x11-display-type.patch",
+    "exit": 0,
+    "output": ""
+  },
+  {
+    "patch": "0001-winedmo-remove-winegstreamer-media-backend.patch",
+    "exit": 0,
+    "output": ""
+  },
+  {
+    "patch": "0002-mfreadwrite-make-source-reader-video-playback-resili.patch",
+    "exit": 0,
+    "output": ""
+  },
+  {
+    "patch": "0003-mf-stabilize-media-session-and-media-engine-playback.patch",
+    "exit": 0,
+    "output": ""
+  },
+  {
+    "patch": "0004-quartz-adapt-legacy-video-paths-for-winedmo.patch",
+    "exit": 0,
+    "output": ""
+  },
+  {
+    "patch": "0005-audio-smooth-decoded-media-playback.patch",
+    "exit": 0,
+    "output": ""
+  },
+  {
+    "patch": "0006-proton-update-runtime-support-for-media-rework.patch",
+    "exit": 1,
+    "output": "error: patch failed: loader/wine.inf.in:1011\nerror: loader/wine.inf.in: patch does not apply\n"
+  }
+]
