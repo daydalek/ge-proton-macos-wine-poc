@@ -42,7 +42,7 @@ class FrameAndShaderTests(unittest.TestCase):
 
     def test_canonical_headers_match_distributed_wine_patch(self):
         files = new_patch_files('patches/wine-ge/macos-gdi-upscalers.patch')
-        for name in ('wine_gdi_upscaler.h', 'wine_gdi_frame_diff.h', 'wine_gdi_upscale_policy.h'):
+        for name in ('wine_gdi_upscaler.h', 'wine_gdi_frame_diff.h', 'wine_gdi_upscale_policy.h', 'wine_gdi_exclusions.h'):
             self.assertEqual(files[name], (NATIVE / 'include' / name).read_text(), name)
 
     def test_metal_port_preserves_every_official_weight_in_column_order(self):
@@ -106,6 +106,25 @@ class AdapterTests(unittest.TestCase):
 
     def test_fast_backend_reuses_100_identical_frames_and_detects_one_byte_changes(self):
         self.run_probe('metalfx', 'fast')
+
+    def test_graphical_picker_saves_relative_game_profile(self):
+        self.run_probe('realcugan', 'picker')
+
+    def test_exclusion_overlays_current_pixels_on_neural_cache_hit(self):
+        old = os.environ.get('WINE_GDI_UPSCALER_EXCLUDE')
+        os.environ['WINE_GDI_UPSCALER_EXCLUDE'] = '0,0,64,32;900,900,50,50'
+        try:
+            self.run_probe('realcugan', 'exclusion')
+            self.run_probe('adaptive', 'exclusion')
+        finally:
+            if old is None:
+                os.environ.pop('WINE_GDI_UPSCALER_EXCLUDE', None)
+            else:
+                os.environ['WINE_GDI_UPSCALER_EXCLUDE'] = old
+
+    def test_persistent_neural_patches_during_local_changes(self):
+        self.run_probe('realcugan', 'composite')
+        self.run_probe('adaptive', 'composite')
 
     def test_missing_neural_backend_retains_standard_or_fast_presentation(self):
         self.run_probe('anime4k', 'failure', '/missing/wine-gdi-upscalers.dylib')

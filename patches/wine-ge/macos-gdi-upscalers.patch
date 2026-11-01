@@ -19,7 +19,7 @@ diff --git a/dlls/winemac.drv/cocoa_upscaler.h b/dlls/winemac.drv/cocoa_upscaler
 new file mode 100644
 --- /dev/null
 +++ b/dlls/winemac.drv/cocoa_upscaler.h
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,40 @@
 +/* SPDX-License-Identifier: LGPL-2.1-or-later */
 +#import "cocoa_spatial.h"
 +#include "wine_gdi_upscaler.h"
@@ -29,6 +29,8 @@ new file mode 100644
 +@interface WineGDIUpscaler : NSObject
 +{
 +    WineSpatialScaler *metalFX;
++    NSView *presentationView;
++    BOOL regionSelectionAllowed;
 +    unsigned algorithm;
 +    void *context;
 +    BOOL inFlight, failed;
@@ -49,6 +51,8 @@ new file mode 100644
 +    NSUInteger resultWidth, resultHeight, resultOutputWidth, resultOutputHeight;
 +}
 ++ (BOOL) enabled;
++- (void)setPresentationView:(NSView *)view;
++- (void)setRegionSelectionAllowed:(BOOL)allowed;
 +- (NSUInteger) inferenceCount;
 +- (NSUInteger) cacheHitCount;
 +- (NSUInteger) neuralInferenceCount;
@@ -60,7 +64,7 @@ diff --git a/dlls/winemac.drv/cocoa_upscaler.m b/dlls/winemac.drv/cocoa_upscaler
 new file mode 100644
 --- /dev/null
 +++ b/dlls/winemac.drv/cocoa_upscaler.m
-@@ -0,0 +1,272 @@
+@@ -0,0 +1,402 @@
 +/*
 + * Optional GDI upscaler selection and asynchronous neural presentation.
 + * Copyright 2026 GE-Proton macOS Wine PoC contributors
@@ -68,6 +72,8 @@ new file mode 100644
 + */
 +#import "cocoa_upscaler.h"
 +#include <dlfcn.h>
++#include "wine_gdi_exclusions.h"
++#import "cocoa_region_picker.h"
 +#include <stdlib.h>
 +#include <string.h>
 +
@@ -137,7 +143,32 @@ new file mode 100644
 +    return api;
 +}
 +
++/* Scheduling heuristic only: changed 64-pixel spans account for at most a
++ * quarter of the image. Presentation still verifies every retained patch. */
++static BOOL sparse_change(NSData *old, NSData *current, NSUInteger width, NSUInteger height)
++{
++    if (old.length != current.length) return NO;
++    const uint8_t *a = old.bytes, *b = current.bytes;
++    NSUInteger changed = 0;
++    for (NSUInteger y = 0; y < height; ++y)
++        for (NSUInteger x = 0; x < width; x += 64)
++        {
++            NSUInteger count = MIN((NSUInteger)64, width - x);
++            if (memcmp(a + (y * width + x) * 4, b + (y * width + x) * 4, count * 4))
++                changed += count;
++            if (changed > width * height / 4) return NO;
++        }
++    return YES;
++}
++
 +@implementation WineGDIUpscaler
++
++- (void)setPresentationView:(NSView *)view { presentationView = view; }
++- (void)setRegionSelectionAllowed:(BOOL)allowed
++{
++    regionSelectionAllowed = allowed;
++    if (!allowed) wgdi_disable_region_picker(presentationView);
++}
 +
 ++ (BOOL) enabled { return selected_algorithm() != UPSCALE_OFF; }
 +
@@ -146,6 +177,7 @@ new file mode 100644
 +    self = [super init];
 +    if (!self) return nil;
 +    algorithm = selected_algorithm();
++    regionSelectionAllowed = YES;
 +    if (algorithm == UPSCALE_METALFX || algorithm == UPSCALE_ADAPTIVE)
 +    {
 +        metalFX = [[WineSpatialScaler alloc] init];
@@ -156,6 +188,7 @@ new file mode 100644
 +
 +- (void) dealloc
 +{
++    wgdi_forget_region_view(presentationView);
 +    [metalFX release];
 +    [latestInput release];
 +    [resultInput release];
@@ -201,6 +234,65 @@ new file mode 100644
 +    return CGImageRetain(fastResult);
 +}
 +
++/* Persistent neural presentation: retain matching patches while changed
++ * patches show the current surface until the worker finishes. All state stays
++ * on the main thread; the worker owns immutable job snapshots. */
++- (CGImageRef) copyCompositeImage:(CGImageRef)image width:(NSUInteger)width height:(NSUInteger)height
++{
++    if (algorithm != WGDI_REALCUGAN && algorithm != UPSCALE_ADAPTIVE) return NULL;
++    BOOL compatible = result && resultWidth == latestWidth && resultHeight == latestHeight &&
++        resultOutputWidth == width && resultOutputHeight == height;
++    if (!compatible)
++        return algorithm == UPSCALE_ADAPTIVE ? [self copyFastImage:image width:width height:height] : NULL;
++    const NSUInteger block = 64, halo = 18;
++    const NSUInteger iw = latestWidth, ih = latestHeight;
++    const uint8_t *old = resultInput.bytes, *now = latestInput.bytes;
++    CGMutablePathRef retained = CGPathCreateMutable();
++    NSUInteger patches = 0;
++    for (NSUInteger y = 0; y < ih; y += block)
++        for (NSUInteger x = 0; x < iw; x += block)
++        {
++            NSUInteger left = x > halo ? x - halo : 0;
++            NSUInteger bottom = y > halo ? y - halo : 0;
++            NSUInteger right = MIN(iw, x + block + halo), top = MIN(ih, y + block + halo);
++            BOOL equal = YES;
++            for (NSUInteger row = bottom; equal && row < top; ++row)
++                equal = !memcmp(old + (row * iw + left) * 4, now + (row * iw + left) * 4,
++                                (right - left) * 4);
++            if (equal)
++            {
++                // Integer output edges partition the surface at fractional scales.
++                NSUInteger x0 = x * width / iw, x1 = MIN(iw, x + block) * width / iw;
++                NSUInteger y0 = height - MIN(ih, y + block) * height / ih;
++                NSUInteger y1 = height - y * height / ih;
++                CGPathAddRect(retained, NULL, CGRectMake(x0, y0, x1 - x0, y1 - y0));
++                ++patches;
++            }
++        }
++    if (!patches)
++    {
++        CGPathRelease(retained);
++        return algorithm == UPSCALE_ADAPTIVE ? [self copyFastImage:image width:width height:height] : NULL;
++    }
++    CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
++    CGContextRef bitmap = CGBitmapContextCreate(NULL, width, height, 8, width * 4, space,
++        kCGBitmapByteOrder32Little | kCGImageAlphaNoneSkipFirst);
++    CGColorSpaceRelease(space);
++    if (!bitmap) { CGPathRelease(retained); return NULL; }
++    CGImageRef fast = algorithm == UPSCALE_ADAPTIVE ? [self copyFastImage:image width:width height:height] : NULL;
++    CGContextSetBlendMode(bitmap, kCGBlendModeCopy);
++    CGContextSetInterpolationQuality(bitmap, kCGInterpolationLow);
++    CGContextDrawImage(bitmap, CGRectMake(0, 0, width, height), fast ? fast : image);
++    if (fast) CGImageRelease(fast);
++    CGContextAddPath(bitmap, retained);
++    CGContextClip(bitmap);
++    CGContextDrawImage(bitmap, CGRectMake(0, 0, width, height), result);
++    CGPathRelease(retained);
++    CGImageRef composite = CGBitmapContextCreateImage(bitmap);
++    CGContextRelease(bitmap);
++    return composite;
++}
++
 +- (void) requestStableRedisplay:(void (^)(void))needsDisplay after:(double)remaining
 +{
 +    if (stabilityTimerPending || !needsDisplay) return;
@@ -211,7 +303,7 @@ new file mode 100644
 +    });
 +}
 +
-+- (CGImageRef) copyScaledImage:(CGImageRef)image width:(NSUInteger)width height:(NSUInteger)height
++- (CGImageRef) copyUpscaledImage:(CGImageRef)image width:(NSUInteger)width height:(NSUInteger)height
 +                 needsDisplay:(void (^)(void))needsDisplay
 +{
 +    NSAssert([NSThread isMainThread], @"Wine GDI upscaler presentation requires the main thread");
@@ -253,10 +345,13 @@ new file mode 100644
 +    if (algorithm == UPSCALE_ADAPTIVE)
 +    {
 +        double remaining = wgdi_stability_observe(&stability, frameChanged || geometryChanged, [self frameTime]);
-+        if (remaining > 0 || !neuralSize || neuralFailed)
++        BOOL incremental = result && resultWidth == iw && resultHeight == ih &&
++            resultOutputWidth == width && resultOutputHeight == height &&
++            sparse_change(resultInput, latestInput, iw, ih);
++        if ((remaining > 0 && !incremental) || !neuralSize || neuralFailed)
 +        {
 +            if (neuralSize && !neuralFailed) [self requestStableRedisplay:needsDisplay after:remaining];
-+            return [self copyFastImage:image width:width height:height];
++            return [self copyCompositeImage:image width:width height:height];
 +        }
 +    }
 +    /* Exact byte equality ties a completed neural image to the current Wine
@@ -269,7 +364,7 @@ new file mode 100644
 +        return CGImageRetain(result);
 +    }
 +    if (inFlight)
-+        return algorithm == UPSCALE_ADAPTIVE ? [self copyFastImage:image width:width height:height] : NULL;
++        return [self copyCompositeImage:image width:width height:height];
 +    ++inferenceCount;
 +    inFlight = YES;
 +    NSData *jobInput = latestInput;
@@ -330,8 +425,47 @@ new file mode 100644
 +            });
 +        }
 +    });
-+    return algorithm == UPSCALE_ADAPTIVE ? [self copyFastImage:image width:width height:height] : NULL;
++    return [self copyCompositeImage:image width:width height:height];
 +}
++/* Apply exclusions last, including exact-cache hits and pending compositions. */
++- (CGImageRef) copyScaledImage:(CGImageRef)image width:(NSUInteger)width height:(NSUInteger)height
++                 needsDisplay:(void (^)(void))needsDisplay
++{
++    if (algorithm != UPSCALE_OFF && regionSelectionAllowed) wgdi_offer_region_picker(presentationView, image, needsDisplay);
++    CGImageRef scaled = [self copyUpscaledImage:image width:width height:height needsDisplay:needsDisplay];
++    if (!scaled) return NULL;
++    struct wgdi_exclusions mask;
++    wgdi_load_exclusions(&mask, (unsigned)CGImageGetWidth(image), (unsigned)CGImageGetHeight(image));
++    if (!mask.count) return scaled;
++    NSUInteger iw = CGImageGetWidth(image), ih = CGImageGetHeight(image);
++    CGMutablePathRef path = CGPathCreateMutable();
++    for (unsigned i = 0; i < mask.count; ++i)
++    {
++        const struct wgdi_exclusion *r = &mask.rects[i];
++        NSUInteger left = MIN(iw, r->x), right = MIN(iw, r->x + r->width);
++        NSUInteger top = MIN(ih, r->y), bottom = MIN(ih, r->y + r->height);
++        if (right <= left || bottom <= top) continue;
++        NSUInteger x0 = left * width / iw, x1 = (right * width + iw - 1) / iw;
++        NSUInteger y0 = height - (bottom * height + ih - 1) / ih, y1 = height - top * height / ih;
++        CGPathAddRect(path, NULL, CGRectMake(x0, y0, x1 - x0, y1 - y0));
++    }
++    if (CGPathIsEmpty(path)) { CGPathRelease(path); return scaled; }
++    CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
++    CGContextRef bitmap = CGBitmapContextCreate(NULL, width, height, 8, width * 4, space,
++        kCGBitmapByteOrder32Little | kCGImageAlphaNoneSkipFirst);
++    CGColorSpaceRelease(space);
++    if (!bitmap) { CGPathRelease(path); CGImageRelease(scaled); return NULL; }
++    CGContextSetBlendMode(bitmap, kCGBlendModeCopy);
++    CGContextDrawImage(bitmap, CGRectMake(0, 0, width, height), scaled);
++    CGContextAddPath(bitmap, path);
++    CGContextClip(bitmap);
++    CGContextSetInterpolationQuality(bitmap, kCGInterpolationLow);
++    CGContextDrawImage(bitmap, CGRectMake(0, 0, width, height), image);
++    CGImageRef composed = CGBitmapContextCreateImage(bitmap);
++    CGContextRelease(bitmap); CGPathRelease(path); CGImageRelease(scaled);
++    return composed;
++}
++
 +@end
 diff --git a/dlls/winemac.drv/cocoa_window.m b/dlls/winemac.drv/cocoa_window.m
 --- a/dlls/winemac.drv/cocoa_window.m
@@ -380,16 +514,19 @@ diff --git a/dlls/winemac.drv/cocoa_window.m b/dlls/winemac.drv/cocoa_window.m
      }
  
      - (void) updateLayer
-@@ -535,7 +535,7 @@
+@@ -535,7 +535,10 @@
          CGRect imageRect;
          CALayer* layer = [self layer];
  
 -        _spatialLayer.hidden = YES;
 +        _upscaleLayer.hidden = YES;
++        BOOL fullscreenPresentation = window.fullscreen || !CGRectIsEmpty(window.fullscreenContentRect) ||
++            (window.styleMask & NSWindowStyleMaskFullScreen);
++        [_gdiUpscaler setRegionSelectionAllowed:!fullscreenPresentation];
  
          if ([window contentView] != self)
              return;
-@@ -571,7 +571,7 @@
+@@ -571,42 +574,56 @@
              /* The original surface keeps its Wine pixel coordinates. Only the
               * presentation sublayer receives a physical-resolution image. */
              if (!_everHadGLContext && ![self hasGLDescendant] && !_metalView &&
@@ -398,8 +535,28 @@ diff --git a/dlls/winemac.drv/cocoa_window.m b/dlls/winemac.drv/cocoa_window.m
              {
                  CGFloat sourceScale = layer.contentsScale;
                  CGRect target = CGRectMake(0, 0, CGImageGetWidth(image) / sourceScale,
-@@ -586,27 +586,28 @@
+                                                 CGImageGetHeight(image) / sourceScale);
+-                if (!CGRectIsEmpty(window.fullscreenContentRect))
++                if (fullscreenPresentation)
+                 {
+-                    target.origin.x = (layer.bounds.size.width - target.size.width) / 2;
+-                    target.origin.y = (layer.bounds.size.height - target.size.height) / 2;
++                    CGRect area = CGRectIsEmpty(window.fullscreenContentRect) ? layer.bounds : window.fullscreenContentRect;
++                    CGFloat fit = MIN(area.size.width / CGImageGetWidth(image), area.size.height / CGImageGetHeight(image));
++                    target.size = CGSizeMake(CGImageGetWidth(image) * fit, CGImageGetHeight(image) * fit);
++                    target.origin.x = CGRectGetMidX(area) - target.size.width / 2;
++                    target.origin.y = CGRectGetMidY(area) - target.size.height / 2;
+                 }
+                 CGRect physical = [self convertRectToBacking:NSRectFromCGRect(target)];
+                 NSUInteger width = (NSUInteger)floor(physical.size.width);
                  NSUInteger height = (NSUInteger)floor(physical.size.height);
++                /* Fullscreen magnifies the same 2x asset used by windowed presentation. */
++                if (fullscreenPresentation)
++                {
++                    CGFloat ratio = MIN(2.0, MIN((CGFloat)width / CGImageGetWidth(image), (CGFloat)height / CGImageGetHeight(image)));
++                    width = (NSUInteger)floor(CGImageGetWidth(image) * ratio);
++                    height = (NSUInteger)floor(CGImageGetHeight(image) * ratio);
++                }
                  if (width > CGImageGetWidth(image) && height > CGImageGetHeight(image))
                  {
 -                    if (!_spatialScaler && !_spatialUnavailable)
@@ -411,6 +568,8 @@ diff --git a/dlls/winemac.drv/cocoa_window.m b/dlls/winemac.drv/cocoa_window.m
 +                        _upscaleUnavailable = !_gdiUpscaler;
                      }
 -                    CGImageRef scaled = [_spatialScaler copyScaledImage:image width:width height:height];
++                    [_gdiUpscaler setPresentationView:self];
++                    [_gdiUpscaler setRegionSelectionAllowed:!fullscreenPresentation];
 +                    CGImageRef scaled = [_gdiUpscaler copyScaledImage:image width:width height:height
 +                        needsDisplay:^{ [self setNeedsDisplay:YES]; }];
                      if (scaled)
@@ -438,10 +597,11 @@ diff --git a/dlls/winemac.drv/cocoa_window.m b/dlls/winemac.drv/cocoa_window.m
 +                        _upscaleLayer.contentsScale = width / target.size.width;
 +                        _upscaleLayer.contents = (id)scaled;
 +                        _upscaleLayer.hidden = NO;
++                        if (fullscreenPresentation) layer.contents = nil;
                          CGImageRelease(scaled);
                      }
                  }
-@@ -662,7 +663,7 @@
+@@ -662,7 +679,7 @@
  
      - (void) addGLContext:(WineOpenGLContext*)context
      {
@@ -450,7 +610,7 @@ diff --git a/dlls/winemac.drv/cocoa_window.m b/dlls/winemac.drv/cocoa_window.m
          BOOL hadContext = _everHadGLContext;
          if (!glContexts)
              glContexts = [[NSMutableArray alloc] init];
-@@ -759,7 +760,7 @@
+@@ -759,7 +776,7 @@
  
      - (WineMetalView*) newMetalViewWithDevice:(id<MTLDevice>)device
      {
@@ -581,3 +741,351 @@ new file mode 100644
 +}
 +#endif
 +#endif
+
+diff --git a/dlls/winemac.drv/wine_gdi_exclusions.h b/dlls/winemac.drv/wine_gdi_exclusions.h
+new file mode 100644
+--- /dev/null
++++ b/dlls/winemac.drv/wine_gdi_exclusions.h
+@@ -0,0 +1,101 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++#ifndef WINE_GDI_EXCLUSIONS_H
++#define WINE_GDI_EXCLUSIONS_H
++#include <ctype.h>
++#include <stdlib.h>
++#include <stdio.h>
++#include <string.h>
++
++#define WGDI_EXCLUSION_LIMIT 16
++struct wgdi_exclusion { unsigned x, y, width, height; };
++struct wgdi_exclusions { unsigned count, relative; struct wgdi_exclusion rects[WGDI_EXCLUSION_LIMIT]; };
++
++/* Source pixels, top-left origin. Invalid input disables the entire mask. */
++static inline int wgdi_parse_exclusions(const char *text, struct wgdi_exclusions *mask)
++{
++    struct wgdi_exclusions parsed = {0, 0, {{0, 0, 0, 0}}};
++    *mask = parsed;
++    if (!text) return 1;
++    if (!strncmp(text, "relative:", 9)) { parsed.relative = 1; text += 9; }
++    while (*text)
++    {
++        long values[4]; unsigned i;
++        while (isspace((unsigned char)*text)) ++text;
++        if (!*text) break;
++        if (parsed.count == WGDI_EXCLUSION_LIMIT) return 0;
++        for (i = 0; i < 4; ++i)
++        {
++            char *end;
++            values[i] = strtol(text, &end, 10);
++            if (text == end || values[i] < 0 || values[i] > (parsed.relative ? 10000 : 8192)) return 0;
++            text = end;
++            while (isspace((unsigned char)*text)) ++text;
++            if (i < 3) { if (*text != ',') return 0; ++text; }
++        }
++        if (!values[2] || !values[3] || values[0] + values[2] > (parsed.relative ? 10000 : 8192) || values[1] + values[3] > (parsed.relative ? 10000 : 8192))
++            return 0;
++        parsed.rects[parsed.count++] = (struct wgdi_exclusion){
++            (unsigned)values[0], (unsigned)values[1], (unsigned)values[2], (unsigned)values[3]};
++        if (*text && *text != ';') return 0;
++        if (*text) ++text;
++    }
++    *mask = parsed;
++    return 1;
++}
++
++/* Resolve a saved relative selection against the current game surface. */
++static inline void wgdi_resolve_exclusions(struct wgdi_exclusions *mask, unsigned width, unsigned height)
++{
++    unsigned i;
++    if (!mask->relative) return;
++    for (i = 0; i < mask->count; ++i)
++    {
++        struct wgdi_exclusion *r = &mask->rects[i];
++        unsigned right = ((r->x + r->width) * width + 9999) / 10000;
++        unsigned bottom = ((r->y + r->height) * height + 9999) / 10000;
++        r->x = r->x * width / 10000; r->y = r->y * height / 10000;
++        r->width = right - r->x; r->height = bottom - r->y;
++    }
++    mask->relative = 0;
++}
++
++/* A game profile overrides the legacy bottle mask, including an empty profile.
++ * Both presenter and helper re-read it so selections take effect immediately. */
++static inline int wgdi_load_exclusions(struct wgdi_exclusions *mask, unsigned width, unsigned height)
++{
++    const char *mode = getenv("WINE_GDI_UPSCALER_PICK");
++    const char *path = getenv("WINE_GDI_UPSCALER_EXCLUDE_PROFILE");
++    int valid;
++    if (mode && !strcmp(mode, "off")) return wgdi_parse_exclusions(NULL, mask);
++    if (path && *path)
++    {
++        FILE *file = fopen(path, "r");
++        if (file)
++        {
++            char line[4096]; int found = 0;
++            while (fgets(line, sizeof(line), file))
++                if (line[0] != '#') { found = 1; break; }
++            fclose(file);
++            valid = wgdi_parse_exclusions(found ? line : "", mask);
++            wgdi_resolve_exclusions(mask, width, height);
++            return valid;
++        }
++    }
++    valid = wgdi_parse_exclusions(getenv("WINE_GDI_UPSCALER_EXCLUDE"), mask);
++    wgdi_resolve_exclusions(mask, width, height);
++    return valid;
++}
++
++static inline int wgdi_excluded_window(const struct wgdi_exclusions *mask,
++    unsigned x, unsigned y, unsigned width, unsigned height)
++{
++    unsigned i;
++    for (i = 0; i < mask->count; ++i)
++    {
++        const struct wgdi_exclusion *r = &mask->rects[i];
++        if (x >= r->x && y >= r->y && x + width <= r->x + r->width && y + height <= r->y + r->height)
++            return 1;
++    }
++    return 0;
++}
++#endif
+diff --git a/dlls/winemac.drv/cocoa_region_picker.h b/dlls/winemac.drv/cocoa_region_picker.h
+new file mode 100644
+--- /dev/null
++++ b/dlls/winemac.drv/cocoa_region_picker.h
+@@ -0,0 +1,236 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later
++ * Included once by cocoa_upscaler.m. Selection uses the supplied GDI image;
++ * all window interaction and profile writes run on the Cocoa main thread. */
++#import <AppKit/AppKit.h>
++#import <QuartzCore/QuartzCore.h>
++#include "wine_gdi_exclusions.h"
++#include <math.h>
++
++static BOOL wgdi_picker_active, wgdi_picker_deferred;
++static NSView *wgdi_picker_view;
++static CGImageRef wgdi_picker_image;
++static NSTimeInterval wgdi_picker_first_frame;
++
++static NSString *wgdi_picker_token(void)
++{
++    const char *value = getenv("WINE_GDI_UPSCALER_PICK");
++    NSString *raw = value ? [NSString stringWithUTF8String:value] : @"auto";
++    NSCharacterSet *allowed = [NSCharacterSet alphanumericCharacterSet];
++    NSString *token = [[raw componentsSeparatedByCharactersInSet:[allowed invertedSet]] componentsJoinedByString:@""];
++    return token.length ? [token substringToIndex:MIN((NSUInteger)100, token.length)] : @"auto";
++}
++
++@interface WineGDIRegionPicker : NSView
++{
++    NSImage *snapshot;
++    NSString *profile, *message;
++    NSMutableArray *selections;
++    NSPoint anchor;
++    NSRect dragRect;
++    BOOL dragging;
++    double sourceAspect;
++}
++- (id)initWithImage:(CGImageRef)image profile:(NSString *)path;
+++ (BOOL)shouldOfferForImage:(CGImageRef)image profile:(NSString *)file;
++@end
++
++@implementation WineGDIRegionPicker
+++ (BOOL)shouldOfferForImage:(CGImageRef)image profile:(NSString *)file
++{
++    (void)image;
++    if ([wgdi_picker_token() isEqualToString:@"off"]) return NO;
++    BOOL exists = [[NSFileManager defaultManager] fileExistsAtPath:file];
++    BOOL needed = !exists;
++    if (exists) {
++        NSString *content = [NSString stringWithContentsOfFile:file encoding:NSUTF8StringEncoding error:NULL];
++        char savedToken[128] = {0};
++        if (content) sscanf(content.UTF8String, "# request=%127s", savedToken);
++        NSString *request = wgdi_picker_token();
++        if (![request isEqualToString:@"auto"] && ![request isEqualToString:[NSString stringWithUTF8String:savedToken]]) needed = YES;
++
++    }
++    return needed;
++}
++- (void)dismissForFullscreen
++{
++    [self retain]; NSView *parent = [[self superview] retain];
++    wgdi_picker_active = NO; wgdi_picker_deferred = NO; wgdi_picker_first_frame = 0;
++    [self removeFromSuperview]; [parent.window makeFirstResponder:parent]; [parent setNeedsDisplay:YES];
++    [parent release]; [self release];
++}
++- (BOOL)isFlipped { return YES; }
++- (BOOL)acceptsFirstResponder { return YES; }
++- (id)initWithImage:(CGImageRef)image profile:(NSString *)path
++{
++    self = [super initWithFrame:NSZeroRect];
++    if (!self) return nil;
++    snapshot = [[NSImage alloc] initWithCGImage:image size:NSMakeSize(CGImageGetWidth(image), CGImageGetHeight(image))];
++    sourceAspect = (double)CGImageGetWidth(image) / CGImageGetHeight(image);
++    profile = [path copy]; selections = [[NSMutableArray alloc] init];
++    message = [@"拖动框选文字区；可添加多个选区。⌘⇧U 可再次打开。" copy];
++    NSArray *titles = @[@"保存", @"全部超分", @"稍后", @"清空"];
++    SEL actions[] = {@selector(save:), @selector(clearAndSave:), @selector(postpone:), @selector(clear:)};
++    CGFloat x = 12;
++    for (NSUInteger i = 0; i < titles.count; ++i)
++    {
++        CGFloat width = i == 1 ? 80 : 60;
++        NSButton *button = [NSButton buttonWithTitle:titles[i] target:self action:actions[i]];
++        button.frame = NSMakeRect(x, 40, width, 28);
++        [self addSubview:button]; x += width + 8;
++    }
++    self.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
++    self.wantsLayer = YES; self.layer.zPosition = 10000;
++    return self;
++}
++- (void)dealloc
++{
++    wgdi_picker_active = NO;
++    [snapshot release]; [profile release]; [message release]; [selections release];
++    [super dealloc];
++}
++- (NSRect)imageRect
++{
++    NSRect area = NSInsetRect(self.bounds, 12, 12);
++    area.origin.y += 94; area.size.height = MAX(1, area.size.height - 94);
++    CGFloat width = MIN(area.size.width, area.size.height * sourceAspect);
++    CGFloat height = width / sourceAspect;
++    return NSMakeRect(NSMidX(area) - width / 2, NSMidY(area) - height / 2, width, height);
++}
++- (NSRect)selectionDisplayRect:(NSRect)rect
++{
++    NSRect image = [self imageRect];
++    return NSMakeRect(image.origin.x + rect.origin.x * image.size.width,
++        image.origin.y + rect.origin.y * image.size.height,
++        rect.size.width * image.size.width, rect.size.height * image.size.height);
++}
++- (void)drawRect:(NSRect)dirty
++{
++    (void)dirty;
++    [[NSColor colorWithWhite:0.08 alpha:1] setFill]; NSRectFill(self.bounds);
++    [@"为此游戏选择超分屏蔽区域" drawAtPoint:NSMakePoint(12, 13) withAttributes:@{
++        NSFontAttributeName:[NSFont boldSystemFontOfSize:14], NSForegroundColorAttributeName:NSColor.whiteColor}];
++    [message drawInRect:NSMakeRect(12, 75, self.bounds.size.width - 24, 30) withAttributes:@{
++        NSFontAttributeName:[NSFont systemFontOfSize:11], NSForegroundColorAttributeName:NSColor.lightGrayColor}];
++    NSRect image = [self imageRect];
++    [snapshot drawInRect:image fromRect:NSZeroRect operation:NSCompositingOperationCopy fraction:1 respectFlipped:YES hints:nil];
++    for (NSValue *value in selections)
++    {
++        NSRect rect = [self selectionDisplayRect:value.rectValue];
++        [[NSColor colorWithCalibratedRed:0 green:0.8 blue:0.7 alpha:0.25] setFill]; NSRectFillUsingOperation(rect, NSCompositingOperationSourceOver);
++        [NSColor.systemTealColor setStroke]; NSBezierPath *path = [NSBezierPath bezierPathWithRect:rect]; path.lineWidth = 2; [path stroke];
++    }
++    if (dragging) { [NSColor.systemYellowColor setStroke]; NSBezierPath *path = [NSBezierPath bezierPathWithRect:dragRect]; path.lineWidth = 2; [path stroke]; }
++}
++- (void)mouseDown:(NSEvent *)event
++{
++    NSPoint point = [self convertPoint:event.locationInWindow fromView:nil];
++    if (!NSPointInRect(point, [self imageRect]) || selections.count >= WGDI_EXCLUSION_LIMIT) return;
++    anchor = point; dragRect = NSMakeRect(point.x, point.y, 0, 0); dragging = YES;
++}
++- (void)mouseDragged:(NSEvent *)event
++{
++    if (!dragging) return;
++    NSPoint point = [self convertPoint:event.locationInWindow fromView:nil];
++    NSRect image = [self imageRect];
++    point.x = MAX(NSMinX(image), MIN(NSMaxX(image), point.x));
++    point.y = MAX(NSMinY(image), MIN(NSMaxY(image), point.y));
++    dragRect = NSMakeRect(MIN(anchor.x, point.x), MIN(anchor.y, point.y), fabs(point.x-anchor.x), fabs(point.y-anchor.y));
++    [self setNeedsDisplay:YES];
++}
++- (void)mouseUp:(NSEvent *)event
++{
++    [self mouseDragged:event];
++    if (dragging && dragRect.size.width >= 3 && dragRect.size.height >= 3)
++    {
++        NSRect image = [self imageRect];
++        NSRect normalized = NSMakeRect((dragRect.origin.x-image.origin.x)/image.size.width,
++            (dragRect.origin.y-image.origin.y)/image.size.height,
++            dragRect.size.width/image.size.width, dragRect.size.height/image.size.height);
++        [selections addObject:[NSValue valueWithRect:normalized]];
++    }
++    dragging = NO; [self setNeedsDisplay:YES];
++}
++- (void)finish
++{
++    [self retain]; NSView *parent = [[self superview] retain];
++    wgdi_picker_deferred = YES; wgdi_picker_active = NO;
++    [self removeFromSuperview]; [parent.window makeFirstResponder:parent]; [parent setNeedsDisplay:YES];
++    [parent release]; [self release];
++}
++- (void)writeSelection
++{
++    NSMutableArray *parts = [NSMutableArray array];
++    for (NSValue *value in selections)
++    {
++        NSRect r = value.rectValue;
++        unsigned x = (unsigned)floor(r.origin.x * 10000), y = (unsigned)floor(r.origin.y * 10000);
++        unsigned right = MIN(10000u, (unsigned)ceil(NSMaxX(r) * 10000));
++        unsigned bottom = MIN(10000u, (unsigned)ceil(NSMaxY(r) * 10000));
++        [parts addObject:[NSString stringWithFormat:@"%u,%u,%u,%u", x,y,right-x,bottom-y]];
++    }
++    NSString *content = [NSString stringWithFormat:@"# request=%@ aspect=%.8f\nrelative:%@\n",
++        wgdi_picker_token(), sourceAspect, [parts componentsJoinedByString:@";"]];
++    NSError *error = nil;
++    [[NSFileManager defaultManager] createDirectoryAtPath:[profile stringByDeletingLastPathComponent] withIntermediateDirectories:YES attributes:nil error:&error];
++    if (!error && [content writeToFile:profile atomically:YES encoding:NSUTF8StringEncoding error:&error]) { [self finish]; return; }
++    [message release]; message = [[NSString stringWithFormat:@"保存失败：%@", error.localizedDescription] copy]; [self setNeedsDisplay:YES];
++}
++- (void)save:(id)sender { (void)sender; if (selections.count) [self writeSelection]; }
++- (void)clearAndSave:(id)sender { (void)sender; [selections removeAllObjects]; [self writeSelection]; }
++- (void)postpone:(id)sender { (void)sender; [self finish]; }
++- (void)clear:(id)sender { (void)sender; [selections removeAllObjects]; [self setNeedsDisplay:YES]; }
++- (void)keyDown:(NSEvent *)event { if (event.keyCode == 53) [self finish]; else [super keyDown:event]; }
++@end
++
++static void wgdi_show_region_picker(NSView *view, CGImageRef image)
++{
++    const char *path = getenv("WINE_GDI_UPSCALER_EXCLUDE_PROFILE");
++    if (!path || !*path || !view.window || wgdi_picker_active) return;
++    WineGDIRegionPicker *picker = [[WineGDIRegionPicker alloc] initWithImage:image profile:[NSString stringWithUTF8String:path]];
++    picker.frame = view.bounds; wgdi_picker_active = YES;
++    [view addSubview:picker positioned:NSWindowAbove relativeTo:nil];
++    [view.window makeFirstResponder:picker]; [picker release];
++}
++
++static void wgdi_forget_region_view(NSView *view)
++{
++    if (wgdi_picker_view == view) { wgdi_picker_view = nil; CGImageRelease(wgdi_picker_image); wgdi_picker_image = NULL; }
++}
++
++static void wgdi_disable_region_picker(NSView *view)
++{
++    for (NSView *child in [[view.subviews copy] autorelease])
++        if ([child isKindOfClass:[WineGDIRegionPicker class]])
++            [(WineGDIRegionPicker *)child dismissForFullscreen];
++    wgdi_forget_region_view(view);
++}
++
++static void wgdi_offer_region_picker(NSView *view, CGImageRef image, void (^redraw)(void))
++{
++    const char *path = getenv("WINE_GDI_UPSCALER_EXCLUDE_PROFILE");
++    if (!view || !image || !path || !*path || [wgdi_picker_token() isEqualToString:@"off"]) return;
++    if (!view.window.isVisible || !view.window.isKeyWindow || view.bounds.size.width < 320 || view.bounds.size.height < 180) return;
++    wgdi_picker_view = view; CGImageRelease(wgdi_picker_image); wgdi_picker_image = CGImageRetain(image);
++    static dispatch_once_t once;
++    dispatch_once(&once, ^{
++        [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown handler:^NSEvent *(NSEvent *event) {
++            NSEventModifierFlags flags = event.modifierFlags & NSEventModifierFlagDeviceIndependentFlagsMask;
++            if ((flags & (NSEventModifierFlagCommand|NSEventModifierFlagShift)) == (NSEventModifierFlagCommand|NSEventModifierFlagShift) &&
++                [event.charactersIgnoringModifiers.lowercaseString isEqualToString:@"u"] && wgdi_picker_view && wgdi_picker_image && event.window == wgdi_picker_view.window) {
++                wgdi_show_region_picker(wgdi_picker_view, wgdi_picker_image); return nil;
++            }
++            return event;
++        }];
++    });
++    if (wgdi_picker_active) return;
++    if (wgdi_picker_deferred) return;
++    if (!wgdi_picker_first_frame) {
++        wgdi_picker_first_frame = NSProcessInfo.processInfo.systemUptime;
++        if (redraw) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), redraw);
++        return;
++    }
++    if (NSProcessInfo.processInfo.systemUptime - wgdi_picker_first_frame < 0.9) return;
++    NSString *file = [NSString stringWithUTF8String:path];
++    BOOL needed = [WineGDIRegionPicker shouldOfferForImage:image profile:file];
++    if (needed) wgdi_show_region_picker(view, image);
++}

@@ -17,7 +17,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE = ROOT / 'native/gdi-upscalers'
-DEFAULT_SIZES = ('640x480', '800x600', '1024x768', '1280x720', '1920x1080')
+DEFAULT_SIZES = ('256x256', '640x480', '800x600', '1024x768', '1280x720', '1920x1080')
 
 
 def digest(path):
@@ -67,7 +67,7 @@ def main():
         # for reproducibility and future OS compiler compatibility investigation.
     source_paths = [Path(__file__), ROOT / 'scripts/convert-realcugan-coreml.py',
                     ROOT / 'scripts/requirements-coreml.txt', NATIVE / 'src/coreml-helper.mm',
-                    NATIVE / 'include/wine_gdi_coreml_protocol.h', NATIVE / 'dependencies.json']
+                    NATIVE / 'include/wine_gdi_coreml_protocol.h', NATIVE / 'include/wine_gdi_exclusions.h', NATIVE / 'dependencies.json']
     manifest = {'schema': 1, 'helper_architecture': 'arm64', 'minimum_macos': '13.0',
                 'compute_units': 'CPU_AND_NE', 'precision': 'FP16', 'source_sizes': sizes,
                 'tools': versions, 'xcode': subprocess.check_output(['xcodebuild', '-version'], text=True).strip(),

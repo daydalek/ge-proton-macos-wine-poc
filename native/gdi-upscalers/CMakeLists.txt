@@ -76,7 +76,7 @@ install(FILES "${RESOURCES}/anime4k.metallib" DESTINATION "${WINE_UNIX_DIR}/gdi-
 install(DIRECTORY "${RESOURCES}/models-se" DESTINATION "${WINE_UNIX_DIR}/gdi-upscalers")
 # Core ML helper is built separately for arm64 even when Wine is x86_64.
 # A prepared bundle contains the helper, fixed-size compiled models and its
-# provenance manifest. Missing dimensions use the existing CPU backend.
+# provenance manifest. Other dimensions use overlapping fixed-size Core ML tiles.
 set(WGDI_COREML_BUNDLE "" CACHE PATH "Prepared arm64 Core ML resource bundle")
 if(WGDI_COREML_BUNDLE)
     if(NOT EXISTS "${WGDI_COREML_BUNDLE}/winegdi-coreml-helper" OR
@@ -95,6 +95,10 @@ install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../licenses/RealCUGAN-ncnn-MIT.txt
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(gdi-exclusions-test tests/exclusions-test.c)
+    target_include_directories(gdi-exclusions-test PRIVATE include)
+    target_compile_options(gdi-exclusions-test PRIVATE -UNDEBUG)
+    add_test(NAME gdi-exclusions-parser COMMAND gdi-exclusions-test)
     add_executable(gdi-coreml-client-test tests/coreml-client-test.cpp src/coreml-client.cpp)
     target_include_directories(gdi-coreml-client-test PRIVATE include src)
     target_compile_options(gdi-coreml-client-test PRIVATE -UNDEBUG)
